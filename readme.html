@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Cue. Proposal</title>
+		<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+		<link
+			rel="stylesheet"
+			href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/styles/github-dark.min.css"
+		/>
+		<style>
+			@import url("https://fonts.googleapis.com/css2?family=Victor+Mono:ital,wght@0,100..700;1,100..700&display=swap");
+		</style>
+		<style type="text/tailwindcss">
+			@theme {
+				--font-sans: "Victor Mono", ui-monospace, monospace;
+				--font-mono: "Victor Mono", ui-monospace, monospace;
+				--color-primary: var(--color-teal-400);
+			}
+
+			/* Rendered README */
+			#content {
+				@apply text-slate-300 leading-relaxed;
+			}
+			#content h1,
+			#content h2,
+			#content h3 {
+				@apply text-primary font-semibold scroll-mt-6;
+			}
+			#content h1 {
+				@apply text-4xl italic mb-4;
+			}
+			#content h2 {
+				@apply text-2xl mt-14 mb-4;
+			}
+			#content h3 {
+				@apply text-lg mt-8 mb-3;
+			}
+			#content p,
+			#content ul,
+			#content ol,
+			#content pre,
+			#content .table-wrap {
+				@apply my-4;
+			}
+			#content ul {
+				@apply list-disc pl-6 space-y-1;
+			}
+			#content ol {
+				@apply list-decimal pl-6 space-y-1;
+			}
+			#content a {
+				@apply text-primary underline underline-offset-2 hover:text-teal-300;
+			}
+			#content strong {
+				@apply text-slate-100 font-semibold;
+			}
+			#content hr {
+				@apply my-10 border-slate-700;
+			}
+			#content :not(pre) > code {
+				@apply bg-slate-800 text-slate-100 px-1 py-0.5 rounded text-[0.9em];
+			}
+			#content pre {
+				@apply bg-slate-950 p-4 rounded-lg overflow-x-auto text-sm;
+			}
+			#content pre code.hljs {
+				@apply bg-transparent p-0;
+			}
+			#content pre.mermaid {
+				@apply flex justify-center bg-slate-950/60;
+				/* Mermaid 13 reads its colors from these variables */
+				--mermaid-background: var(--color-slate-950);
+				--mermaid-mainBkg: var(--color-slate-800);
+				--mermaid-nodeBorder: var(--color-primary);
+				--mermaid-nodeTextColor: var(--color-slate-200);
+				--mermaid-primaryTextColor: var(--color-slate-200);
+				--mermaid-textColor: var(--color-slate-200);
+				--mermaid-titleColor: var(--color-slate-200);
+				--mermaid-lineColor: var(--color-primary);
+				--mermaid-signalColor: var(--color-primary);
+				--mermaid-clusterBkg: var(--color-slate-900);
+				--mermaid-clusterBorder: var(--color-slate-600);
+				--mermaid-dropShadow: none;
+			}
+			#content .table-wrap {
+				@apply overflow-x-auto;
+			}
+			#content table {
+				@apply w-full border-collapse text-sm;
+			}
+			#content th,
+			#content td {
+				@apply border border-slate-700 px-3 py-2 text-left align-top;
+			}
+			#content th {
+				@apply bg-slate-800 text-slate-100 font-semibold;
+			}
+			#toc a.active {
+				@apply text-primary;
+			}
+		</style>
+	</head>
+	<body class="bg-slate-900 text-slate-300">
+		<nav class="flex items-center w-full p-6 mb-4">
+			<a href="./" aria-label="Cue home">
+				<svg width="96" viewBox="0 0 328 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+					<path
+						d="M328 19.1992H224C198.108 19.1992 184.774 38.8911 168.104 65.1455C152.774 89.291 134.107 120 96 120H0V100.8H96C121.892 100.8 135.226 81.108 151.896 54.8535C167.226 30.7081 185.893 0 224 0H328V19.1992Z"
+						class="fill-primary"
+					/>
+					<path d="M328 120H170.23V100.8H328V120Z" class="fill-primary" />
+					<path d="M328 69.5996H206.51V50.4004H328V69.5996Z" class="fill-primary" />
+					<path d="M149.77 19.2002H0V0H149.77V19.2002Z" class="fill-primary" />
+				</svg>
+			</a>
+		</nav>
+
+		<div class="mx-auto max-w-6xl px-6 pb-24 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+			<aside class="hidden lg:block">
+				<nav
+					id="toc"
+					class="sticky top-6 max-h-[calc(100svh-3rem)] overflow-y-auto text-sm space-y-2 text-slate-400"
+				></nav>
+			</aside>
+			<article id="content" class="max-w-3xl min-w-0">
+				<p class="text-slate-500">Loading…</p>
+			</article>
+		</div>
+
+		<script type="module">
+			import { marked } from "https://cdn.jsdelivr.net/npm/marked@18/+esm";
+			import { gfmHeadingId } from "https://cdn.jsdelivr.net/npm/marked-gfm-heading-id@4/+esm";
+			import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs";
+			import hljs from "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/es/core.min.js";
+			import typescript from "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/es/languages/typescript.min.js";
+			import bash from "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/es/languages/bash.min.js";
+
+			hljs.registerLanguage("typescript", typescript);
+			hljs.registerLanguage("ts", typescript);
+			hljs.registerLanguage("bash", bash);
+
+			// Colors come from the --mermaid-* CSS variables on #content pre.mermaid
+			mermaid.initialize({
+				startOnLoad: false,
+				theme: "dark",
+				themeVariables: { fontFamily: '"Victor Mono", ui-monospace, monospace' },
+			});
+
+			const escape = (s) =>
+				s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+			// GitHub-style heading ids, so README's own Contents links (#tldr, #why-build-this) work
+			marked.use(gfmHeadingId());
+			marked.use({
+				renderer: {
+					code({ text, lang }) {
+						if (lang === "mermaid") return `<pre class="mermaid">${escape(text)}</pre>`;
+						const cls = lang ? ` class="language-${escape(lang)}"` : "";
+						return `<pre><code${cls}>${escape(text)}</code></pre>`;
+					},
+				},
+			});
+
+			const content = document.getElementById("content");
+			const toc = document.getElementById("toc");
+
+			try {
+				const res = await fetch("./README.md", { cache: "no-cache" });
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				content.innerHTML = marked.parse(await res.text());
+			} catch (err) {
+				content.innerHTML = `<p>Could not load the proposal (${escape(String(err.message))}).
+					<a href="https://github.com/founder-srm/cue#readme">Read it on GitHub</a>.</p>`;
+				throw err;
+			}
+
+			// Wrap tables so wide ones scroll instead of overflowing the column
+			content.querySelectorAll("table").forEach((t) => {
+				const wrap = document.createElement("div");
+				wrap.className = "table-wrap";
+				t.replaceWith(wrap);
+				wrap.appendChild(t);
+			});
+
+			// Syntax colors (plain "text" blocks stay uncolored)
+			content.querySelectorAll('pre code[class^="language-"]').forEach((el) => {
+				if (hljs.getLanguage(el.className.replace("language-", ""))) hljs.highlightElement(el);
+			});
+
+			// Sidebar from the ## headings
+			const headings = [...content.querySelectorAll("h2[id]")];
+			toc.innerHTML = headings
+				.map((h) => `<a href="#${h.id}" class="block hover:text-primary" data-id="${h.id}">${escape(h.textContent)}</a>`)
+				.join("");
+			const links = new Map([...toc.querySelectorAll("a")].map((a) => [a.dataset.id, a]));
+			const setActive = (id) => links.forEach((a, key) => a.classList.toggle("active", key === id));
+			const observer = new IntersectionObserver(
+				(entries) => {
+					const visible = entries.filter((e) => e.isIntersecting);
+					if (visible.length) setActive(visible[0].target.id);
+				},
+				{ rootMargin: "0px 0px -70% 0px" },
+			);
+			headings.forEach((h) => observer.observe(h));
+
+			// Diagrams change the page height, so jump to the hash only after they render
+			await mermaid.run({ querySelector: "#content pre.mermaid" });
+			if (location.hash) {
+				await document.fonts.ready; // Victor Mono swapping in changes line heights
+				requestAnimationFrame(() =>
+					document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(),
+				);
+			}
+		</script>
+	</body>
+</html>
