@@ -3,14 +3,14 @@
 **One registration engine for every Founders Club event**
 
 By **Om Pratap Dhaker**, Associate Lead Technical, Founders Club, SRMIST
-22 December 2026 | Status: Proposal
+22 December 2026 | Status: Approved
 
 ---
 
 ## TL;DR
 
 - **The problem:** every event needs a registration site, and we rebuild nearly the same backend each time. Only a handful of choices really change: solo or team, free or paid, venues, and form questions.
-- **The idea:** Cue is that backend, built once. Organizers describe an event in Canon and click Publish, and registration is ready for it.
+- **The idea:** Cue is that backend, built once. Organizers describe an event in Canon and click Open in Cue, and registration is ready for it.
 - **How people get in:** anyone can register, organizers shortlist, and only shortlisted people pay.
 - **What developers do:** run one command, get a working landing page, and spend their time on the theme.
 - **What participants get:** registration on the event's own website, and details that fill themselves in if they have joined one of our events before.
@@ -56,7 +56,7 @@ If those answers become **settings**, one backend can serve every event. A fix o
 
 ```mermaid
 flowchart LR
-    A["Organizer fills in<br/>the event in Canon"] --> B["Clicks Publish"]
+    A["Organizer fills in<br/>the event in Canon"] --> B["Clicks Open in Cue"]
     B --> C["Engine stores the<br/>event's settings"]
     C --> D["Registration is ready<br/>in test mode"]
     D --> E["Developer designs<br/>the landing page"]
@@ -71,7 +71,7 @@ There are three parts:
 
 | Part | What it does |
 |---|---|
-| **Canon** | Part of FC-OS, and the single source of truth for every event. It gets a new Publish button. |
+| **Canon** | Part of FC-OS, and the single source of truth for every event. It gets a new "Open in Cue" button, separate from its existing Publish, which only makes an event visible inside FC-OS. |
 | **The engine** | One shared backend that handles registrations, shortlisting, teams, payments, and venues for all events. |
 | **The `cue` CLI** | A small command line tool that creates a ready-to-design landing page for an event. |
 
@@ -81,7 +81,7 @@ There are three parts:
 
 ### Organizers
 
-Fill in the event in Canon and publish it. After that, they shortlist registrations, review payments, assign venues, and export lists from FC-OS. No code is involved.
+Fill in the event in Canon, then a manager clicks Open in Cue. The button works only once every required detail is filled in and the dates and all venues are confirmed. After that, organizers shortlist registrations, review payments, assign venues, and export lists from FC-OS. No code is involved.
 
 ### Developers
 
@@ -112,12 +112,12 @@ They open `hackfest.thefoundersclub.tech`, click Register, and stay on that site
 
 **Core**
 
-- Solo and team events, with minimum and maximum team sizes
+- Solo events, team events, or both in one event, with minimum and maximum team sizes
 - Free and paid events
 - Unlimited registrations, with no capacity limit on the form
 - Shortlisting by organizers, with a running headcount against the event's target
 - Preset form fields such as name, RA number, and FA details, plus custom questions
-- SRM students and outside participants, each with their own form fields
+- SRM students and outside participants, each with their own form fields, and never mixed in one team
 - Team registration, where the leader enters everyone's details
 - UPI payments for shortlisted people, with a generated QR code and a review queue
 - Venue allocation by organizers
@@ -148,7 +148,7 @@ flowchart TB
     engine["The engine"]
     db[("Postgres")]
 
-    canon -->|"publish event"| engine
+    canon -->|"open in Cue"| engine
     dash -->|"server to server"| engine
     site1 -->|"/register"| engine
     site2 -->|"/register"| engine
@@ -185,15 +185,30 @@ The registration page also picks up the event's colors and fonts, so both pages 
 
 ## The event config
 
-Publishing sends the engine a config like this one. The values are only an example:
+Opening an event in Cue sends the engine a config like this one. The values are only an example:
 
 ```ts
 defineEvent({
+  schemaVersion: 1,
+  eventId: "<canon event id>",
   slug: "hackfest",
-  participation: { type: "team", min: 2, max: 4 },
-  pricing: { type: "paid", amount: 10000, per: "team" }, // in paise, so Rs 100
-  targetHeadcount: 1000, // for planning only, never blocks a registration
-  venues: [], // can be added later, once they are booked
+  name: "HackFest",
+  tagline: "Build something in a weekend",
+  description: "...",
+  rules: "...",
+  faqs: [{ question: "...", answer: "..." }],
+  contacts: [{ name: "...", email: "...", phone: "..." }], // SPOCs, shown publicly
+  dates: { // whole days in IST, 12:00 AM to 11:59 PM
+    registration: { start: "2027-02-01", end: "2027-02-10" },
+    shortlisting: { start: "2027-02-11", end: "2027-02-14" },
+    event: { start: "2027-02-20", end: "2027-02-21" },
+  },
+  participation: { type: "both", min: 2, max: 4 }, // "solo", "team" or "both"
+  audience: ["srm", "external"], // one or both, but a team never mixes them
+  pricing: { type: "paid", amount: 10000 }, // in paise, so Rs 100 per registration
+  paymentDeadline: "2027-02-17", // optional, defaults to the day before the event
+  targetHeadcount: 200, // for planning only, never blocks a registration
+  venues: [{ id: "...", name: "[Building] [Room No]" }], // all confirmed or booked
   fields: [
     { key: "name", type: "text", scope: "member" },
     { key: "ra", type: "ra_number", scope: "member", audience: "srm" },
@@ -205,13 +220,13 @@ defineEvent({
 
 The engine builds the form and its validation from this. A custom question is one more entry in `fields`.
 
-### If the event changes after publishing
+### If the event changes after opening in Cue
 
 | Change | What happens |
 |---|---|
 | Date, venue name, or description | The landing page updates without a deploy |
 | Fee | Applies to anyone shortlisted after the change |
-| Target headcount or venues | Can change at any time, with no effect on registration |
+| Target headcount or venues | Can change at any time, with no effect on registration. Venues must stay confirmed or booked |
 | New form question | Added to the form; earlier entries keep the version they were submitted under |
 | Team size, once registration is open | Blocked unless an organizer explicitly overrides it |
 | Slug | Locked, because it is the website address |
@@ -244,14 +259,20 @@ stateDiagram-v2
 
 ### How shortlisting works
 
+Shortlisting has its own dates in Canon. It starts as soon as registration closes and ends before the event.
+
 1. Organizers set a **target headcount** in Canon, for example 1,000. It guides planning and venue booking, and the engine never enforces it.
 2. They choose registrations from the dashboard, which shows the running headcount against the target. Teams are shortlisted as a whole, and the headcount counts people, not teams.
-3. They publish the results. Emails go out only at this point, so the list can be changed freely until then.
+3. They publish the results. Registrations change state and emails go out only at this point, so the list can be changed freely until then.
 4. If some shortlisted people do not pay in time or drop out, organizers can shortlist more from the registrations that have not been turned down yet.
 
 ## Payments
 
-Only shortlisted participants of a paid event reach this step. They scan a UPI QR code generated for their registration, with the amount and a reference code already filled in:
+Only shortlisted participants of a paid event reach this step. There is one payment per registration: in a solo event each person pays for themselves, and in a team event the payment link goes only to the leader, who makes one payment for the whole team. The fee is a flat amount per registration, never per member, so a solo entrant in a mixed event pays the same as a team.
+
+Payment opens when results are published and closes at 11:59 PM the day before the event. Organizers can set an earlier deadline, which leaves time to replace people who do not pay.
+
+They scan a UPI QR code generated for their registration, with the amount and a reference code already filled in:
 
 ```text
 upi://pay?pa=<club-upi-id>&pn=Founders%20Club&am=100.00&cu=INR&tn=<registration-code>
@@ -281,7 +302,7 @@ A later upgrade is to upload the bank statement and match payments automatically
 
 ## Returning participants
 
-Someone who has joined one of our events should not have to type everything again. The RA number **finds** their profile, and signing in **unlocks** it:
+Someone who has joined one of our events should not have to type everything again. Signing in **proves** who they are, and only then does the RA number **unlock** their profile:
 
 ```mermaid
 sequenceDiagram
@@ -289,16 +310,17 @@ sequenceDiagram
     participant E as Engine
     participant G as Google
     P->>E: Enters RA number
-    E-->>P: Profile found, please sign in
+    E-->>P: Sign in to continue
     P->>G: Signs in with SRM account
     G-->>E: Confirms who they are
     E-->>P: Form filled in
     P->>E: Checks the details and submits
 ```
 
-RA numbers are easy to guess, so typing one never reveals anyone's details.
+RA numbers are easy to guess, so typing one before signing in always gives the same response, "Sign in to continue", whether or not a profile exists.
 
-- **Teams:** a leader who enters a teammate's RA number sees only a masked name, such as `A*** K****`. The teammate gets an email and can report a mistake.
+- **Teams:** a leader must be signed in before looking up a teammate. Entering a teammate's RA number then shows only a masked name, such as `A*** K****`, or "not found", in which case the leader types the details. The teammate gets an email and can report a mistake.
+- **Lookup limits:** lookups are rate limited per account, so nobody can work through a list of RA numbers.
 - **Outside participants:** they use a verified email in place of an RA number.
 - **Details that go out of date,** such as year, section, and FA, are confirmed each time.
 
@@ -360,7 +382,15 @@ We will be holding students' personal details, so these are requirements from th
 - **Verify before reuse.** Details typed in by a team leader become a reusable profile only after that person confirms them.
 - **Separate sessions.** Sign-in lives on its own subdomain, and its cookie is never shared with event sites.
 - **Keep secrets on servers.** Publishing keys never reach a browser or a landing page.
-- **Delete on schedule.** Every event has a date after which data we no longer need is removed. With unlimited registrations, much of it will belong to people who were not selected, so their data should go first unless they agreed to save it.
+- **Delete on schedule.** How long we keep someone's details depends on whether they agreed to save them:
+
+  | Who | Deleted |
+  |---|---|
+  | SRM students who agreed | 1 January, four years after enrollment. The year is the first two digits of the RA number, so `RA25...` is deleted on 1 January 2029 |
+  | Outside participants who agreed | Four years after their last event |
+  | Anyone who did not agree | 90 days after the event |
+
+  An SRM student who registers after their deletion date is treated as not having agreed, so that registration is kept for 90 days after the event.
 
 ## Tech stack and repo
 
@@ -401,7 +431,7 @@ Each stage ends with something we can use or show.
 | **0. Skeleton** | Repo, automated checks, database, deployment | An empty app deploys on every merge |
 | **1. Rules** | Event config and registration states | Tests cover solo, team, free, and paid events |
 | **2. First event** | Free solo registration, sign-in, basic shortlisting with result emails, CSV export | Someone registers from their phone and gets a shortlist email |
-| **3. Canon** | Publish button, validation errors, test mode | A non-technical member publishes an event alone |
+| **3. Canon** | Open in Cue button, validation errors, test mode | A non-technical manager opens an event in Cue alone |
 | **4. Landing pages** | The `cue` CLI, template, and theming | One command gives a working event page |
 | **5. Teams** | Team registration, outside participants, autofill | A returning participant skips the retyping |
 | **6. Payments** | Payment links and deadlines, UPI QR code, UTR checks, review queue | A shortlisted person goes from payment link to confirmed |

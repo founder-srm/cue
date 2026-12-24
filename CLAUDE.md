@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What Cue is
+
+Cue is the shared event registration engine for Founders Club SRM: managers open an event in Cue from Canon (part of FC-OS), and one backend handles its registration, shortlisting, payments and venues. Developers build only a themed landing page per event.
+
+Cue is this project, not the CUE configuration language.
+
+**Current stage: 0 (Skeleton), still in planning.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
+
+## What exists today
+
+`README.md` is the approved proposal, not a description of working code. Check that a path exists before relying on it.
+
+- `index.html`, `readme.html`, `.nojekyll`: static site, served by GitHub Pages from the root of `main`. There is no build step.
+- `readme.html` fetches and renders `README.md` in the browser, so README edits pushed to `main` are public.
+- Everything under "Planned architecture" below is unbuilt.
+
+## Commands
+
+None yet: there is no `package.json`. Use pnpm only, never npm, yarn or bun.
+
+When stage 0 adds them, record the install, dev, test, single-test, lint, typecheck and migration commands here, after running each one. The `pnpm cue ...` commands in the README are planned for stage 4.
+
+## Planned architecture
+
+Layout and stack: [Tech stack and repo](README.md#tech-stack-and-repo). System diagram: [Architecture](README.md#architecture).
+
+Build order: config, then engine, then db, then platform.
+
+Import rules for internal packages (enforce these in lint when linting is set up):
+
+- `config` imports no internal packages.
+- `engine` imports only `config`.
+- `db` may import `config` and `engine`, for types. `engine` never imports `db`.
+- `platform` may import `config`, `engine`, `db` and `ui`.
+- `sdk` and `ui` may import only `config`.
+- `cli` may import `sdk` and `config`.
+- `events/*` import only `sdk` and `ui`, never `db`.
+
+## Rules
+
+**Boundaries**
+- One shared engine serves every event. Never generate a backend per event; differences belong in the [event config](README.md#the-event-config).
+- Canon owns the facts, the repo owns the looks. Never hardcode dates, fees or team sizes in a landing page.
+- `packages/engine` is pure TypeScript: no Next.js, Drizzle or network imports.
+
+**Registration** ([lifecycle](README.md#registration-lifecycle))
+- Registrations are never capped. `targetHeadcount` is for planning only and must never block a registration.
+- Organizers shortlist, and only shortlisted people pay. Do not build a waitlist.
+- Registration state changes only through the engine's state machine. Never write the state column directly.
+- Shortlisting changes state only when organizers publish the results.
+- A team is all SRM or all external, never mixed.
+
+**Payments** ([flow](README.md#payments))
+- Store money as integer paise.
+- One payment per registration, at a flat fee. For teams, the payment link goes only to the leader. Do not build per-member pricing.
+- Payment closes the day before the event unless organizers set an earlier deadline.
+- A UTR is unique, enforced by the database.
+- A payment is confirmed only after an organizer approves it. A submitted UTR or screenshot is not proof of payment.
+
+**Privacy** ([requirements](README.md#privacy-and-security), [returning participants](README.md#returning-participants))
+- An RA number lookup never reveals personal details before sign-in. The response is always "Sign in to continue", whether or not a profile exists.
+- A leader must be signed in before looking up any teammate. The lookup returns only the masked name, or "not found", in which case the leader types the details.
+- Rate limit lookups per account.
+- Follow the deletion schedule in the README. Without consent, data goes 90 days after the event.
+- Session cookies stay on the accounts subdomain and are never shared with event sites.
+- Secrets stay on the server, never in a browser or landing page.
+
+## Definition of done
+
+Typecheck, lint and tests pass, and every new engine rule has a test. Until stage 0 adds these checks, say that they could not be run.
+
+## Workflow
+
+- Work on a branch and keep PRs small.
+- Do not build ahead of the current stage.
+- Ask before adding a dependency or changing the database schema.
+- If the README and the code disagree, or a decision is missing, ask. Known gaps: [Open questions](README.md#open-questions).
