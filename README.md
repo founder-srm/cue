@@ -86,8 +86,8 @@ Fill in the event in Canon, then a manager clicks Open in Cue. The button works 
 ### Developers
 
 ```bash
-pnpm cue new <event-id>    # create the landing page
-pnpm cue dev hackfest      # work on it locally
+bun cue new <event-id>    # create the landing page
+bun cue dev hackfest      # work on it locally
 ```
 
 ```mermaid
@@ -311,9 +311,19 @@ sequenceDiagram
     participant G as Google
     P->>E: Enters RA number
     E-->>P: Sign in to continue
+    Note over P,E: Same response whether or not a profile exists
     P->>G: Signs in with SRM account
     G-->>E: Confirms who they are
     E-->>P: Form filled in
+    opt Team event, participant is the leader
+        P->>E: Enters a teammate's RA number
+        alt Profile found
+            E-->>P: Masked name only, such as A*** K****
+        else No profile
+            E-->>P: Not found
+            P->>E: Types the teammate's details
+        end
+    end
     P->>E: Checks the details and submits
 ```
 
@@ -401,7 +411,8 @@ We will be holding students' personal details, so these are requirements from th
 | Database | Neon Postgres with Drizzle ORM |
 | Validation | Zod |
 | Interface | shadcn/ui |
-| Monorepo | Turborepo with pnpm |
+| Monorepo | Bun workspaces, with Turborepo from stage 2 |
+| Tooling | Bun for installs, type checks, and tests. Production runs on Node |
 
 FC-OS already uses Neon and Drizzle, so part of this stack is familiar to the club.
 
@@ -422,15 +433,27 @@ cue/
 
 Packages are named after the project, such as `@cue/engine` and `@cue/sdk`. The rules in `@cue/engine` do not depend on Next.js or the database, so they can be tested on their own.
 
+Packages import each other only in these directions:
+
+- `config` imports no internal packages.
+- `engine` imports only `config`.
+- `db` may import `config` and `engine`.
+- `platform` may import `config`, `engine`, `db`, and `ui`.
+- `sdk` and `ui` import only `config`.
+- `cli` may import `sdk` and `config`.
+- `events/*` import only `sdk` and `ui`.
+
+Bun runs installs, type checks, and tests, but production runs on Node, so code outside tests uses no Bun-only APIs.
+
 ## Build plan
 
 Each stage ends with something we can use or show.
 
 | Stage | What we build | Done when |
 |---|---|---|
-| **0. Skeleton** | Repo, automated checks, database, deployment | An empty app deploys on every merge |
+| **0. Skeleton** | Repo, Bun workspaces, CI | CI type checks and tests every pull request |
 | **1. Rules** | Event config and registration states | Tests cover solo, team, free, and paid events |
-| **2. First event** | Free solo registration, sign-in, basic shortlisting with result emails, CSV export | Someone registers from their phone and gets a shortlist email |
+| **2. First event** | Turborepo, database, deployment, free solo registration, sign-in, basic shortlisting with result emails, CSV export | The app deploys on every merge, and someone registers from their phone and gets a shortlist email |
 | **3. Canon** | Open in Cue button, validation errors, test mode | A non-technical manager opens an event in Cue alone |
 | **4. Landing pages** | The `cue` CLI, template, and theming | One command gives a working event page |
 | **5. Teams** | Team registration, outside participants, autofill | A returning participant skips the retyping |
