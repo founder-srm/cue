@@ -8,8 +8,23 @@
         "@types/bun": "^1.5.0",
       },
     },
+    "packages/config": {
+      "name": "@cue/config",
+      "version": "0.0.0",
+    },
+    "packages/engine": {
+      "name": "@cue/engine",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cue/config": "workspace:*",
+      },
+    },
   },
   "packages": {
+    "@cue/config": ["@cue/config@workspace:packages/config"],
+
+    "@cue/engine": ["@cue/engine@workspace:packages/engine"],
+
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
     "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
