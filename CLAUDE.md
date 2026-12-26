@@ -8,7 +8,7 @@ Cue is the shared event registration engine for Founders Club SRM: managers open
 
 Cue is this project, not the CUE configuration language.
 
-**Current stage: 0 (Skeleton), in progress.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
+**Current stage: 0 (Skeleton) is complete. Stage 1 (Rules) is next.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
 
 ## What exists today
 
@@ -84,6 +84,7 @@ Import rules for internal packages (enforce these in lint when linting is set up
 ## Workflow
 
 - Work on a branch and keep PRs small.
+- `main` is protected: merging needs a pull request with a passing `check` job from CI.
 - Do not build ahead of the current stage.
 - Ask before adding a dependency or changing the database schema.
 - If the README and the code disagree, or a decision is missing, ask. Known gaps: [Open questions](README.md#open-questions).
