@@ -14,8 +14,8 @@ Cue is this project, not the CUE configuration language.
 
 `README.md` is the approved proposal, not a description of working code. Check that a path exists before relying on it.
 
-- `index.html`, `readme.html`, `.nojekyll`: static site, served by GitHub Pages from the root of `main`. There is no build step.
-- `readme.html` fetches and renders `README.md` in the browser, so README edits pushed to `main` are public.
+- `site/`: static site (`index.html`, `readme.html`, `logo.svg`), deployed to GitHub Pages by `.github/workflows/pages.yml` on pushes to `main`. There is no build step.
+- `site/readme.html` fetches and renders `README.md` in the browser. The workflow copies the root `README.md` into `site/` at deploy time (never commit that copy), so README edits pushed to `main` are public.
 - Bun workspace root (`package.json`, `tsconfig.json`, `bun.lock`) and two placeholder packages, `packages/config` (`@cue/config`) and `packages/engine` (`@cue/engine`). Each exports `./src/index.ts` directly, with no build step.
 - `.github/workflows/ci.yml`: on pull requests and pushes to `main`, installs with Bun 1.5.0 and runs `bun check` and `bun test --check`.
 - Everything else under "Planned architecture" below is unbuilt.
