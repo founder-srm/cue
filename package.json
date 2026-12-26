@@ -1,0 +1,12 @@
+{
+  "name": "cue",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "check": "bun check",
+    "test": "bun test --check"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}
