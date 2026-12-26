@@ -8,7 +8,7 @@ Cue is the shared event registration engine for Founders Club SRM: managers open
 
 Cue is this project, not the CUE configuration language.
 
-**Current stage: 0 (Skeleton), still in planning.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
+**Current stage: 0 (Skeleton), in progress.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
 
 ## What exists today
 
@@ -16,13 +16,20 @@ Cue is this project, not the CUE configuration language.
 
 - `index.html`, `readme.html`, `.nojekyll`: static site, served by GitHub Pages from the root of `main`. There is no build step.
 - `readme.html` fetches and renders `README.md` in the browser, so README edits pushed to `main` are public.
-- Everything under "Planned architecture" below is unbuilt.
+- Bun workspace root (`package.json`, `tsconfig.json`, `bun.lock`) and two placeholder packages, `packages/config` (`@cue/config`) and `packages/engine` (`@cue/engine`). Each exports `./src/index.ts` directly, with no build step.
+- `.github/workflows/ci.yml`: on pull requests and pushes to `main`, installs with Bun 1.5.0 and runs `bun check` and `bun test --check`.
+- Everything else under "Planned architecture" below is unbuilt.
 
 ## Commands
 
-None yet: there is no `package.json`. Use pnpm only, never npm, yarn or bun.
+Use Bun only (1.5.0, as pinned in CI), never npm, pnpm or yarn.
 
-When stage 0 adds them, record the install, dev, test, single-test, lint, typecheck and migration commands here, after running each one. The `pnpm cue ...` commands in the README are planned for stage 4.
+- Install: `bun install` (CI uses `bun install --frozen-lockfile`)
+- Typecheck: `bun check`
+- Test (typechecks the tests first): `bun test --check`
+- Single test file: `bun test packages/engine/src/index.test.ts`
+
+There are no dev, lint or migration commands yet. Record each here after running it. The `bun cue ...` commands in the README are planned for stage 4.
 
 ## Planned architecture
 
@@ -46,6 +53,7 @@ Import rules for internal packages (enforce these in lint when linting is set up
 - One shared engine serves every event. Never generate a backend per event; differences belong in the [event config](README.md#the-event-config).
 - Canon owns the facts, the repo owns the looks. Never hardcode dates, fees or team sizes in a landing page.
 - `packages/engine` is pure TypeScript: no Next.js, Drizzle or network imports.
+- Production runs on Node. Bun is for installs, type checks and tests only: no `Bun.*` APIs or `bun:` imports outside test files.
 
 **Registration** ([lifecycle](README.md#registration-lifecycle))
 - Registrations are never capped. `targetHeadcount` is for planning only and must never block a registration.
@@ -71,7 +79,7 @@ Import rules for internal packages (enforce these in lint when linting is set up
 
 ## Definition of done
 
-Typecheck, lint and tests pass, and every new engine rule has a test. Until stage 0 adds these checks, say that they could not be run.
+`bun check` and `bun test --check` pass, and every new engine rule has a test. Lint is not set up yet, so say that it could not be run.
 
 ## Workflow
 
