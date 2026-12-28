@@ -27,7 +27,7 @@ Use Bun only (1.5.0, as pinned in CI), never npm, pnpm or yarn.
 - Install: `bun install` (CI uses `bun install --frozen-lockfile`)
 - Typecheck: `bun check`
 - Test (typechecks the tests first): `bun test --check`
-- Single test file: `bun test packages/engine/src/index.test.ts`
+- Single test file: `bun test packages/engine/src/transition.test.ts`
 
 There are no dev, lint or migration commands yet. Record each here after running it. The `bun cue ...` commands in the README are planned for stage 4.
 
