@@ -210,15 +210,22 @@ defineEvent({
   targetHeadcount: 200, // for planning only, never blocks a registration
   venues: [{ id: "...", name: "[Building] [Room No]" }], // all confirmed or booked
   fields: [
-    { key: "name", type: "text", scope: "member" },
-    { key: "ra", type: "ra_number", scope: "member", audience: "srm" },
-    { key: "college", type: "text", scope: "member", audience: "external" },
-    { key: "idea", type: "textarea", scope: "team" },
+    { key: "name", label: "Full name", type: "text", scope: "member" },
+    { key: "ra", label: "RA number", type: "ra_number", scope: "member", audience: "srm" },
+    { key: "email", label: "Email", type: "email", scope: "member" },
+    { key: "college", label: "College", type: "text", scope: "member", audience: "external" },
+    { key: "idea", label: "Project idea", type: "textarea", scope: "team", maxLength: 1000 },
   ],
 });
 ```
 
-The engine builds the form and its validation from this. A custom question is one more entry in `fields`.
+The engine builds the form and its validation from this. A custom question is one more entry in `fields`:
+
+- **Types:** `text`, `textarea`, `ra_number`, `email`, `phone`, `number`, `checkbox`, `single_choice`, and `multiple_choice`. The two choice types also need a list of `options`.
+- **Required or optional:** every question must be answered unless it says `required: false`.
+- **Length:** a `text` answer can have up to 200 characters and a `textarea` answer up to 2,000. `maxLength` changes the limit for one question.
+- **Who is asked:** `scope` decides whether each member or the whole team answers, and `audience` limits a question to SRM or external participants. Solo entrants are asked only the member questions. A question that nobody would see is accepted but never asked.
+- **Identity:** an event open to SRM must ask for the RA number, in a field called `ra`. An event open to external participants must ask for the email, in a field called `email`.
 
 ### If the event changes after opening in Cue
 
@@ -228,7 +235,8 @@ The engine builds the form and its validation from this. A custom question is on
 | Fee | Applies to anyone shortlisted after the change |
 | Target headcount or venues | Can change at any time, with no effect on registration. Venues must stay confirmed or booked |
 | New form question | Added to the form; earlier entries keep the version they were submitted under |
-| Team size, once registration is open | Blocked unless an organizer explicitly overrides it |
+| Team size, solo or team, free or paid, or who can join, once registration is open | Blocked unless an organizer explicitly overrides it |
+| Removing or changing a form question, once registration is open | Blocked unless an organizer explicitly overrides it |
 | Slug | Locked, because it is the website address |
 
 ## Registration lifecycle
@@ -249,6 +257,7 @@ stateDiagram-v2
     PaymentSubmitted --> Confirmed: approved
     PaymentSubmitted --> PaymentRejected: payment not found
     PaymentRejected --> PendingPayment: try again
+    PaymentRejected --> Expired: payment deadline passes
     Confirmed --> CheckedIn: at the venue
     Confirmed --> Cancelled: drops out
     NotSelected --> [*]
@@ -257,22 +266,28 @@ stateDiagram-v2
     CheckedIn --> [*]
 ```
 
+Check-in works only on the days of the event.
+
 ### How shortlisting works
 
 Shortlisting has its own dates in Canon. It starts as soon as registration closes and ends before the event.
 
 1. Organizers set a **target headcount** in Canon, for example 1,000. It guides planning and venue booking, and the engine never enforces it.
-2. They choose registrations from the dashboard, which shows the running headcount against the target. Teams are shortlisted as a whole, and the headcount counts people, not teams.
-3. They publish the results. Registrations change state and emails go out only at this point, so the list can be changed freely until then.
-4. If some shortlisted people do not pay in time or drop out, organizers can shortlist more from the registrations that have not been turned down yet.
+2. The event's organizing team and its managers choose registrations from the dashboard, which shows the running headcount against the target. Teams are shortlisted as a whole, and the headcount counts people, not teams.
+3. A manager publishes the results. Only managers can do this. Registrations change state and emails go out only at this point, so the list can be changed freely until then.
+4. If some shortlisted people do not pay in time or drop out, organizers can shortlist more from the registrations that have not been turned down yet. This is possible even after the shortlisting dates: through the payment deadline for a paid event, and until the day before the event for a free one.
+
+What the shortlist is based on varies by event, and each event explains it in its rules or FAQs.
 
 ## Payments
 
 Only shortlisted participants of a paid event reach this step. There is one payment per registration: in a solo event each person pays for themselves, and in a team event the payment link goes only to the leader, who makes one payment for the whole team. The fee is a flat amount per registration, never per member, so a solo entrant in a mixed event pays the same as a team.
 
-Payment opens when results are published and closes at 11:59 PM the day before the event. Organizers can set an earlier deadline, which leaves time to replace people who do not pay.
+Payment opens when results are published and closes at 11:59 PM the day before the event. Organizers can set an earlier deadline, which leaves time to replace people who do not pay. There is no minimum time to pay, so someone shortlisted on the last day has until 11:59 PM that night.
 
-They scan a UPI QR code generated for their registration, with the amount and a reference code already filled in:
+Proof sent in time can still be reviewed after the deadline. Nobody can try again after it, so a registration whose payment is rejected then expires.
+
+Participants scan a UPI QR code generated for their registration, with the amount and a reference code already filled in:
 
 ```text
 upi://pay?pa=<club-upi-id>&pn=Founders%20Club&am=100.00&cu=INR&tn=<registration-code>
@@ -490,7 +505,6 @@ I suggest trying stage 2 on a small free session before we rely on it for a big 
 
 ## Open questions
 1. **Payments:** which UPI account receives the money, and who can check its history?
-2. **Shortlisting:** who decides, what do they base it on, and how long do people get to pay?
 
 ## Get involved
 If you want to help, or you think part of this plan is wrong, please tell me.

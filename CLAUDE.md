@@ -8,7 +8,7 @@ Cue is the shared event registration engine for Founders Club SRM: managers open
 
 Cue is this project, not the CUE configuration language.
 
-**Current stage: 0 (Skeleton) is complete. Stage 1 (Rules) is next.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
+**Current stage: 1 (Rules) is complete. Stage 2 (First event) is next.** Stages and exit criteria: [Build plan](README.md#build-plan). Update this line when a stage is completed.
 
 ## What exists today
 
@@ -16,7 +16,10 @@ Cue is this project, not the CUE configuration language.
 
 - `site/`: static site (`index.html`, `readme.html`, `logo.svg`), deployed to GitHub Pages by `.github/workflows/pages.yml` on pushes to `main`. There is no build step.
 - `site/readme.html` fetches and renders `README.md` in the browser. The workflow copies the root `README.md` into `site/` at deploy time (never commit that copy), so README edits pushed to `main` are public.
-- Bun workspace root (`package.json`, `tsconfig.json`, `bun.lock`) and two placeholder packages, `packages/config` (`@cue/config`) and `packages/engine` (`@cue/engine`). Each exports `./src/index.ts` directly, with no build step.
+- Bun workspace root (`package.json`, `tsconfig.json`, `bun.lock`) and two packages. Each exports `./src/index.ts` directly, with no build step.
+- `packages/config` (`@cue/config`): Zod schemas for the event config and its form fields, `parseEventConfig`, `checkAnswers`, preset fields, and helpers for IST dates, RA numbers, phones and emails. It is the only package that imports Zod. Tests can import `sampleEvent` from `@cue/config/testing`.
+- `packages/engine` (`@cue/engine`): the state machine (`transition`), team rules (`checkEntry`), `headcount`, `checkConfigChange` and `defaultYearOfStudy`.
+- Both packages return problems as a `Result` instead of throwing them, and take the current time as an argument instead of reading the clock.
 - `.github/workflows/ci.yml`: on pull requests and pushes to `main`, installs with Bun 1.5.0 and runs `bun check` and `bun test --check`.
 - Everything else under "Planned architecture" below is unbuilt.
 
