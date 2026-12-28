@@ -16,3 +16,13 @@ export function normalizeEmail(input: string): string | undefined {
 export function enrollmentYear(ra: string): number {
   return 2000 + Number(ra.slice(2, 4));
 }
+
+/** A schema that accepts whatever a normalize function accepts, and returns the cleaned value. */
+export function cleaned(normalize: (input: string) => string | undefined, message: string) {
+  return z.string().transform((value, ctx) => {
+    const clean = normalize(value);
+    if (clean !== undefined) return clean;
+    ctx.addIssue({ code: "custom", message });
+    return z.NEVER;
+  });
+}
