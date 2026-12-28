@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["**/.next/", "**/next-env.d.ts"],
+  "overrides": [
+    {
+      "files": ["packages/config/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@cue/(?!config)", "message": "config imports no other package of ours." }] }] }
+    },
+    {
+      "files": ["packages/engine/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@cue/(?!config)|^(zod|next|react|drizzle-orm|pg)(/|$)|^node:", "message": "engine is pure and imports only @cue/config." }] }] }
+    },
+    {
+      "files": ["packages/db/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@cue/", "allowTypeImports": true, "message": "db imports config and engine for types only." }] }] }
+    },
+    { "files": ["packages/db/**/*.test.ts"], "rules": { "no-restricted-imports": "off" } },
+    {
+      "files": ["packages/ui/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@cue/(?!config|ui)", "message": "ui imports only @cue/config." }] }] }
+    },
+    {
+      "files": ["apps/platform/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@cue/(sdk|cli)", "message": "platform imports config, engine, db and ui." }, { "regex": "^zod(/|$)", "message": "Only @cue/config uses Zod." }] }] }
+    }
+  ]
+}

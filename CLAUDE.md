@@ -20,7 +20,7 @@ Cue is this project, not the CUE configuration language.
 - `packages/config` (`@cue/config`): Zod schemas for the event config and its form fields, `parseEventConfig`, `checkAnswers`, preset fields, and helpers for IST dates, RA numbers, phones and emails. It is the only package that imports Zod. Tests can import `sampleEvent` from `@cue/config/testing`.
 - `packages/engine` (`@cue/engine`): the state machine (`transition`), team rules (`checkEntry`), `headcount`, `checkConfigChange` and `defaultYearOfStudy`.
 - Both packages return problems as a `Result` instead of throwing them, and take the current time as an argument instead of reading the clock.
-- `.github/workflows/ci.yml`: on pull requests and pushes to `main`, installs with Bun 1.5.0 and runs `bun check` and `bun test --check`.
+- `.github/workflows/ci.yml`: on pull requests and pushes to `main`, installs with Bun 1.5.0 and runs `bun check`, `bun lint` and `bun test --check`.
 - Everything else under "Planned architecture" below is unbuilt.
 
 ## Commands
@@ -29,10 +29,11 @@ Use Bun only (1.5.0, as pinned in CI), never npm, pnpm or yarn.
 
 - Install: `bun install` (CI uses `bun install --frozen-lockfile`)
 - Typecheck: `bun check`
+- Lint: `bun lint` (built into Bun, configured in `.oxlintrc.json`)
 - Test (typechecks the tests first): `bun test --check`
 - Single test file: `bun test packages/engine/src/transition.test.ts`
 
-There are no dev, lint or migration commands yet. Record each here after running it. The `bun cue ...` commands in the README are planned for stage 4.
+There are no dev or migration commands yet. Record each here after running it. The `bun cue ...` commands in the README are planned for stage 4.
 
 ## Planned architecture
 
@@ -40,7 +41,7 @@ Layout and stack: [Tech stack and repo](README.md#tech-stack-and-repo). System d
 
 Build order: config, then engine, then db, then platform.
 
-Import rules for internal packages (enforce these in lint when linting is set up):
+Import rules for internal packages. `bun lint` enforces them through `.oxlintrc.json`, except for `sdk`, `cli` and `events/*`, which need rules when they are built:
 
 - `config` imports no internal packages.
 - `engine` imports only `config`.
@@ -82,7 +83,7 @@ Import rules for internal packages (enforce these in lint when linting is set up
 
 ## Definition of done
 
-`bun check` and `bun test --check` pass, and every new engine rule has a test. Lint is not set up yet, so say that it could not be run.
+`bun check`, `bun lint` and `bun test --check` pass, and every new engine rule has a test.
 
 ## Workflow
 

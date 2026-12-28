@@ -1,12 +1,17 @@
 {
   "name": "cue",
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/*", "apps/*"],
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "check": "bun check",
-    "test": "bun test --check"
+    "test": "bun test --check",
+    "lint": "bun lint",
+    "build": "turbo run build",
+    "dev": "turbo run dev"
   },
   "devDependencies": {
-    "@types/bun": "^1.5.0"
+    "@types/bun": "^1.5.0",
+    "turbo": "^2.11.17"
   }
 }
